@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0e1012">
+  <meta name="description" content="Paste your notes, recall them from memory, and see what you missed. A private, timed study tool.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%237ce4b1' d='M1 10 18 2l17 8-17 8zM1 15l17 8 17-8v4l-17 8-17-8zM1 24l17 8 17-8v4l-17 8-17-8z'/%3E%3C/svg%3E">
+  <title>blurt — Active recall</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="moon.js"></script>
+  <script defer src="blurt.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="layers" viewBox="0 0 36 36"><path fill="currentColor" stroke="none" d="M1 9 18 1l17 8-17 8zM1 14l17 8 17-8v4l-17 8-17-8zM1 23l17 8 17-8v4l-17 8-17-8z"/></symbol>
+    <symbol id="history-icon" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7M12 7v5l3 2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4.5v14c3-.5 7-.5 10 1.5 3-2 7-2 10-1.5v-14C19 4 15 4 12 6v14"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.3"/><path d="M10 2h4m-2 8v4l3 1.5M18 8l2-2"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-6.5 6.5M10 20H4v-6m0 6 6.5-6.5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m4 15 12-12q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 5.6 5.6l3-3m2.4-3.6 3-3a4 4 0 1 0-5.6-5.6l-3 3"/></symbol>
+  </svg>
+  <header>
+    <div class="top">
+      <div class="brand"><svg><use href="#layers"/></svg>blurt</div>
+      <ol aria-label="Study progress">
+        <li aria-current="step"><span>1</span>Notes</li>
+        <li><span>2</span>Recall</li>
+        <li><span>3</span>Results</li>
+      </ol>
+      <button id="history"><svg><use href="#history-icon"/></svg>History</button>
+    </div>
+  </header>
+  <main>
+    <section id="study">
+      <div class="intro">
+        <div>
+          <h1 id="title">Paste your notes<span>.</span></h1>
+          <p id="subtitle">Study them now, then type what you remember.</p>
+        </div>
+        <canvas id="sky" width="960" height="450" aria-hidden="true"></canvas>
+        <div id="clock" role="timer" hidden></div>
+      </div>
+      <div class="editor">
+        <div class="meter" hidden><div></div></div>
+        <div class="toolbar">
+          <label id="label" for="notes"><svg><use href="#book"/></svg><span>Example notes</span></label>
+          <button id="clear"><svg><use href="#trash"/></svg>Clear</button>
+          <button id="example" hidden>Load example</button>
+          <button id="collapse" aria-label="Close expanded editor" hidden><svg><use href="#close"/></svg></button>
+        </div>
+        <textarea id="notes" placeholder="Paste or type your notes here…" autocomplete="off" spellcheck="false" dir="auto"></textarea>
+        <textarea id="answer" hidden placeholder="Type everything you can remember…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" dir="auto"></textarea>
+        <div class="editor-foot">
+          <span id="words"></span>
+          <button id="enlarge" title="Expand editor" aria-label="Expand editor"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+      <div class="actions">
+        <div id="duration">
+          <span><svg><use href="#timer"/></svg>Timer</span>
+          <div role="radiogroup" aria-label="Recall time">
+            <label><input type="radio" name="time" value="60"><span>1 min</span></label>
+            <label><input type="radio" name="time" value="180" checked><span>3 min</span></label>
+            <label><input type="radio" name="time" value="300"><span>5 min</span></label>
+            <label><input type="radio" name="time" value="600"><span>10 min</span></label>
+          </div>
+        </div>
+        <button id="back" hidden><svg class="reverse"><use href="#arrow"/></svg>Back to notes</button>
+        <button id="submit" class="primary" title="Ctrl / Cmd + Enter" aria-keyshortcuts="Control+Enter Meta+Enter"><span>Start recall</span><svg><use href="#arrow"/></svg></button>
+      </div>
+    </section>
+
+    <section id="results" hidden>
+      <div class="summary">
+        <div>
+          <h1 id="score" tabindex="-1"></h1>
+          <p id="stats"></p>
+        </div>
+        <div class="share">
+          <button id="save"><svg><use href="#download"/></svg>Save picture</button>
+          <button id="copy"><svg><use href="#link"/></svg>Copy link</button>
+        </div>
+      </div>
+      <div id="review">
+        <div class="panel">
+          <div class="toolbar">
+            <h2><svg><use href="#book"/></svg>Study notes</h2>
+            <div class="legend"><span class="hit">Remembered</span><span class="miss">Missed</span></div>
+          </div>
+          <div id="marked" tabindex="0" role="region" aria-label="Highlighted notes" dir="auto"></div>
+          <details><summary>Your answer</summary><div id="response" dir="auto"></div></details>
+        </div>
+        <div id="practice">
+          <div class="row"><h2 id="missed-title"></h2><button id="retry-missed">Retry missed facts <svg><use href="#arrow"/></svg></button></div>
+          <ul id="missed"></ul>
+        </div>
+      </div>
+      <p id="shared" hidden>Shared result. The original notes and answer are private.</p>
+      <div class="actions">
+        <button id="edit"><svg><use href="#pen"/></svg>Edit notes</button>
+        <button class="primary" id="retry"><span>Try again</span><svg><use href="#arrow"/></svg></button>
+      </div>
+    </section>
+    <footer><svg><use href="#lock"/></svg><span id="privacy">Your notes stay on this device.</span></footer>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="row"><h2 id="dialog-title">History</h2><button id="close-dialog" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div id="records"></div>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
